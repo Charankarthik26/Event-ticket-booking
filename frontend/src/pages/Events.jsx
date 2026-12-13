@@ -44,8 +44,29 @@ export default function Events() {
   );
 
   useEffect(() => {
-    loadEvents();
-  }, [loadEvents]);
+    let active = true;
+
+    api('/events', { token })
+      .then((data) => {
+        if (active) {
+          setEvents(data.events);
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setError(error.message);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   function update(event) {
     setFilters({

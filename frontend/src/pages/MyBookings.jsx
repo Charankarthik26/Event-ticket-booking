@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
@@ -13,23 +13,30 @@ export default function MyBookings() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const loadBookings = useCallback(async () => {
-    setLoading(true);
-
-    try {
-      const data = await api('/bookings/me', { token });
-
-      setBookings(data.bookings);
-    } catch (error) {
-      setError(error.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
-
   useEffect(() => {
-    loadBookings();
-  }, [loadBookings]);
+    let active = true;
+
+    api('/bookings/me', { token })
+      .then((data) => {
+        if (active) {
+          setBookings(data.bookings);
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setError(error.message);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   async function cancel(id) {
     setPendingId(id);
