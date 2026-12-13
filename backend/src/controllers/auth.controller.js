@@ -1,4 +1,4 @@
-import { registerSchema } from '../validators/auth.validator.js';
+import { registerSchema, loginSchema } from '../validators/auth.validator.js';
 
 export function createAuthController(authService) {
   return {
@@ -28,6 +28,36 @@ export function createAuthController(authService) {
           });
         }
 
+        return next(error);
+      }
+    },
+
+    async login(req, res, next) {
+      const result = loginSchema.safeParse(req.body);
+
+      if (!result.success) {
+        return res.status(400).json({
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Invalid login details',
+          },
+        });
+      }
+
+      try {
+        const session = await authService.login(result.data);
+
+        if (!session) {
+          return res.status(401).json({
+            error: {
+              code: 'INVALID_CREDENTIALS',
+              message: 'Invalid email or password',
+            },
+          });
+        }
+
+        return res.status(200).json(session);
+      } catch (error) {
         return next(error);
       }
     },

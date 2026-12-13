@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { createAuthRouter } from './routes/auth.routes.js';
 
-export function createApp({ db } = {}) {
+export function createApp({ db, jwtSecret, jwtExpiresIn = '24h' } = {}) {
   const app = express();
 
   app.use(
@@ -18,7 +18,14 @@ export function createApp({ db } = {}) {
   });
 
   if (db) {
-    app.use('/api/auth', createAuthRouter({ db }));
+    app.use(
+      '/api/auth',
+      createAuthRouter({
+        db,
+        jwtSecret,
+        jwtExpiresIn,
+      }),
+    );
   }
 
   app.use((error, _req, res, _next) => {
