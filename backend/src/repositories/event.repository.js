@@ -97,5 +97,38 @@ export function createEventRepository(db) {
         .all(...parameters)
         .map(mapEvent);
     },
+
+    update(id, event) {
+      const result = db
+        .prepare(
+          `
+        UPDATE events
+        SET
+          event_code = @eventCode,
+          name = @name,
+          venue = @venue,
+          category = @category,
+          event_datetime = @eventDatetime,
+          ticket_price = @ticketPrice
+        WHERE id = @id
+      `,
+        )
+        .run({
+          ...event,
+          id,
+        });
+
+      if (result.changes === 0) {
+        return null;
+      }
+
+      return findById(id);
+    },
+
+    remove(id) {
+      const result = db.prepare('DELETE FROM events WHERE id = ?').run(id);
+
+      return result.changes > 0;
+    },
   };
 }

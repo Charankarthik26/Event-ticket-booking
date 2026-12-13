@@ -18,5 +18,8 @@ export function createEventRouter({ db, jwtSecret }) {
   router.get('/', controller.list);
   router.get('/search', controller.search);
 
+  router.put('/:id', authorize('admin'), controller.update);
+  router.delete('/:id', authorize('admin'), controller.remove);
+
   return router;
 }
