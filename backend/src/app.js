@@ -1,8 +1,9 @@
 import express from 'express';
-import { createEventRouter } from './routes/event.routes.js';
 import cors from 'cors';
 
 import { createAuthRouter } from './routes/auth.routes.js';
+import { createEventRouter } from './routes/event.routes.js';
+import { createBookingRouter } from './routes/booking.routes.js';
 
 export function createApp({ db, jwtSecret, jwtExpiresIn = '24h' } = {}) {
   const app = express();
@@ -16,7 +17,9 @@ export function createApp({ db, jwtSecret, jwtExpiresIn = '24h' } = {}) {
   app.use(express.json());
 
   app.get('/api/health', (_req, res) => {
-    res.status(200).json({ status: 'ok' });
+    return res.status(200).json({
+      status: 'ok',
+    });
   });
 
   if (db) {
@@ -28,7 +31,22 @@ export function createApp({ db, jwtSecret, jwtExpiresIn = '24h' } = {}) {
         jwtExpiresIn,
       }),
     );
-    app.use('/api/events', createEventRouter({ db, jwtSecret }));
+
+    app.use(
+      '/api/events',
+      createEventRouter({
+        db,
+        jwtSecret,
+      }),
+    );
+
+    app.use(
+      '/api/bookings',
+      createBookingRouter({
+        db,
+        jwtSecret,
+      }),
+    );
   }
 
   app.use((error, _req, res, _next) => {
@@ -44,7 +62,7 @@ export function createApp({ db, jwtSecret, jwtExpiresIn = '24h' } = {}) {
     return res.status(500).json({
       error: {
         code: 'INTERNAL_ERROR',
-        message: 'An unexpected error occurred',
+        message: 'Internal server error',
       },
     });
   });
