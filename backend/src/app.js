@@ -1,7 +1,8 @@
 import express from 'express';
 import cors from 'cors';
+import { createAuthRouter } from './routes/auth.routes.js';
 
-export function createApp() {
+export function createApp({ db } = {}) {
   const app = express();
 
   app.use(
@@ -14,6 +15,28 @@ export function createApp() {
 
   app.get('/api/health', (_req, res) => {
     res.status(200).json({ status: 'ok' });
+  });
+
+  if (db) {
+    app.use('/api/auth', createAuthRouter({ db }));
+  }
+
+  app.use((error, _req, res, _next) => {
+    if (error.type === 'entity.parse.failed') {
+      return res.status(400).json({
+        error: {
+          code: 'INVALID_JSON',
+          message: 'Invalid JSON request body',
+        },
+      });
+    }
+
+    return res.status(500).json({
+      error: {
+        code: 'INTERNAL_ERROR',
+        message: 'An unexpected error occurred',
+      },
+    });
   });
 
   return app;
