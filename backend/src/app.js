@@ -1,5 +1,7 @@
 import express from 'express';
+import { createEventRouter } from './routes/event.routes.js';
 import cors from 'cors';
+
 import { createAuthRouter } from './routes/auth.routes.js';
 
 export function createApp({ db, jwtSecret, jwtExpiresIn = '24h' } = {}) {
@@ -26,6 +28,7 @@ export function createApp({ db, jwtSecret, jwtExpiresIn = '24h' } = {}) {
         jwtExpiresIn,
       }),
     );
+    app.use('/api/events', createEventRouter({ db, jwtSecret }));
   }
 
   app.use((error, _req, res, _next) => {
