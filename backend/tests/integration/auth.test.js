@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
+import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
 import { createApp } from '../../src/app.js';
 import { createDatabase } from '../../src/db/connection.js';
@@ -37,6 +38,67 @@ describe('Authentication API', () => {
         name: validUser.name,
         email: validUser.email,
         role: 'customer',
+      });
+
+      describe('POST /api/auth/login', () => {
+        beforeEach(async () => {
+          await request(app).post('/api/auth/register').send(validUser).expect(201);
+        });
+
+        it('returns a signed JWT for valid credentials', async () => {
+          const response = await request(app)
+            .post('/api/auth/login')
+            .send({
+              email: validUser.email,
+              password: validUser.password,
+            })
+            .expect(200);
+
+          expect(response.body.token).toBeTypeOf('string');
+
+          const payload = jwt.verify(response.body.token, 'test-secret-only-for-automated-tests', {
+            algorithms: ['HS256'],
+          });
+
+          expect(payload.sub).toBe(String(response.body.user.id));
+          expect(payload.role).toBe('customer');
+          expect(payload.exp).toBeGreaterThan(payload.iat);
+          expect(response.body.user.password_hash).toBeUndefined();
+        });
+
+        it('rejects an incorrect password', async () => {
+          await request(app)
+            .post('/api/auth/login')
+            .send({
+              email: validUser.email,
+              password: 'WrongPassword!',
+            })
+            .expect(401);
+        });
+
+        it('rejects an unregistered email', async () => {
+          await request(app)
+            .post('/api/auth/login')
+            .send({
+              email: 'unknown@example.com',
+              password: validUser.password,
+            })
+            .expect(401);
+        });
+
+        it('rejects missing credentials', async () => {
+          await request(app).post('/api/auth/login').send({}).expect(400);
+        });
+
+        it('supports case-insensitive email login', async () => {
+          await request(app)
+            .post('/api/auth/login')
+            .send({
+              email: 'USER@EXAMPLE.COM',
+              password: validUser.password,
+            })
+            .expect(200);
+        });
       });
 
       expect(response.body.user.id).toBeDefined();
