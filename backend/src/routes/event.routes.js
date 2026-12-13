@@ -15,6 +15,8 @@ export function createEventRouter({ db, jwtSecret }) {
   router.use(authenticate(jwtSecret));
 
   router.post('/', authorize('admin'), controller.create);
+  router.get('/', controller.list);
+  router.get('/search', controller.search);
 
   return router;
 }

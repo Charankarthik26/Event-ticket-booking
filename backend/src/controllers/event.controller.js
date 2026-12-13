@@ -1,4 +1,4 @@
-import { createEventSchema } from '../validators/event.validator.js';
+import { createEventSchema, searchEventSchema } from '../validators/event.validator.js';
 
 export function createEventController(eventService) {
   return {
@@ -28,6 +28,37 @@ export function createEventController(eventService) {
           });
         }
 
+        return next(error);
+      }
+    },
+
+    list(_req, res, next) {
+      try {
+        return res.status(200).json({
+          events: eventService.list(),
+        });
+      } catch (error) {
+        return next(error);
+      }
+    },
+
+    search(req, res, next) {
+      const result = searchEventSchema.safeParse(req.query);
+
+      if (!result.success) {
+        return res.status(400).json({
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Invalid search filters',
+          },
+        });
+      }
+
+      try {
+        return res.status(200).json({
+          events: eventService.search(result.data),
+        });
+      } catch (error) {
         return next(error);
       }
     },

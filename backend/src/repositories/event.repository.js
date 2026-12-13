@@ -53,5 +53,49 @@ export function createEventRepository(db) {
 
       return findById(result.lastInsertRowid);
     },
+
+    search(filters = {}) {
+      const conditions = ['event_datetime > ?'];
+      const parameters = [new Date().toISOString()];
+
+      for (const field of ['name', 'venue', 'category']) {
+        if (filters[field]) {
+          conditions.push(`instr(lower(${field}), lower(?)) > 0`);
+
+          parameters.push(filters[field]);
+        }
+      }
+
+      if (filters.minPrice !== undefined) {
+        conditions.push('ticket_price >= ?');
+        parameters.push(filters.minPrice);
+      }
+
+      if (filters.maxPrice !== undefined) {
+        conditions.push('ticket_price <= ?');
+        parameters.push(filters.maxPrice);
+      }
+
+      if (filters.fromDate) {
+        conditions.push('event_datetime >= ?');
+        parameters.push(filters.fromDate);
+      }
+
+      if (filters.toDate) {
+        conditions.push('event_datetime <= ?');
+        parameters.push(filters.toDate);
+      }
+
+      return db
+        .prepare(
+          `
+          SELECT * FROM events
+          WHERE ${conditions.join(' AND ')}
+          ORDER BY event_datetime ASC, id ASC
+        `,
+        )
+        .all(...parameters)
+        .map(mapEvent);
+    },
   };
 }
